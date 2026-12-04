@@ -21,6 +21,8 @@ project:
   github: https://github.com/jan-david-fischbach/exceptional-mie-scattering
   toc:
     - file: article.md
+  plugins:
+  - appendix.mjs
   bibliography:
   - miep.bib
 

@@ -7,6 +7,7 @@ Manuscript, figures and code for the article *Exceptional Mie Scattering by Diel
 - `article.md`: the manuscript, written in [MyST Markdown](https://mystmd.org)
 - `myst.yml`: project configuration (authors, PDF and website export)
 - `miep.bib`: bibliography
+- `appendix.mjs`: MyST plugin that letters the appendices on the website and keeps appendix references linked in the PDF
 - `figures/`: figures used in the manuscript
 - `notebooks/`: Python scripts (jupytext percent format) that reproduce the figures
   - `mie.py`: Mie coefficients, pole search and EP locations
