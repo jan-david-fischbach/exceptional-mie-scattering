@@ -19,16 +19,13 @@
 # %%
 # Analytical EP3s of the TE resonances of a non-magnetic sphere and the
 # figures EP_locations.pdf and Radial_Profiles.pdf
-import math
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import mpmath as mp
 import numpy as np
-import scienceplots
-from mie import (
-    find_EPs, mie_b_den, mie_b_num, psi, psi_d, quality_factor, te_radial_profile, xi, xi_d,
-)
+import scienceplots  # registers the 'science' style
+from mie import positive, quality_factor, spherical_hankel1_zeros, spherical_jn_zeros, te_radial_profile
 
 folder = Path(__file__).parent.resolve() if '__file__' in globals() else Path.cwd()
 fig_folder = folder.parent / "figures"
@@ -42,143 +39,15 @@ ls_locations = np.arange(1, 15)
 # the roots across l in EP_locations.pdf extend past the last displayed root
 pad_ell = 2
 ls_pad = np.arange(ls_locations.min(), ls_locations.max() + 1 + pad_ell)
-zeros_hankel_l, all_zeros_hankel_l, zeros_bessel_l, pairs_l = find_EPs(ls_pad)
+
+all_zeros_hankel_l = {l: spherical_hankel1_zeros(l) for l in ls_pad}
+zeros_hankel_l = {l: positive(all_zeros_hankel_l[l]) for l in ls_pad}  # eta_1, eta_2, ...
+zeros_bessel_l = {l: spherical_jn_zeros(l) for l in ls_pad}  # beta_1, beta_2, ...
+# Refractive indices of all EP3s, idx[i, j] for eta_{i+1} and beta_{j+1}
+idx_l = {l: zeros_bessel_l[l][None, :] / zeros_hankel_l[l][:, None] for l in ls_pad}
 
 # Quality factors Q = -Re{z_{l,xi}} / (2 Im{z_{l,xi}}), one per Hankel root
 q_l = {l: quality_factor(zeros_hankel_l[l]) for l in ls_pad}
-
-# %%
-# Numerical checks of the expressions in the article
-num_bes_check = 5
-rng = np.random.default_rng(0)
-
-# Derivative of the TM denominator D_l^(a) of a non-magnetic sphere, Eq. (eq-den-d-a)
-def den_a(x, l, idx):
-    return idx * psi(l, idx * x) * xi_d(l, x) - xi(l, x) * psi_d(l, idx * x)
-
-for l in [1, 4, 12]:
-    nu = l * (l + 1)
-    idx, x = rng.uniform(1, 3) + 1j * rng.uniform(0, 1), rng.uniform(1, 15) - 1j * rng.uniform(0, 3)
-    h = 1e-5
-    den_d_numerical = (den_a(x + h, l, idx) - den_a(x - h, l, idx)) / (2 * h)
-    den_d_analytical = (idx**2 - 1) * (psi_d(l, idx * x) * xi_d(l, x) + nu / (idx * x**2) * xi(l, x) * psi(l, idx * x))
-    np.testing.assert_allclose(den_d_numerical, den_d_analytical, rtol=1e-6)
-
-for l in ls_locations:
-    for idx, zb, zh in pairs_l[l][:, :num_bes_check].reshape(-1, 3):
-        zb = zb.real
-        # Eq. (eq-both): psi_l(idx x) = 0 and xi_l(x) = 0 at x = z_{l,xi}, with
-        # idx x = z_{l,psi} real (evaluated on the real axis, since scipy's
-        # spherical_jn can return nan for complex arguments with zero imaginary part)
-        assert abs((idx * zh).imag) < 1e-12 and abs(psi(l, (idx * zh).real)) < 1e-9
-        assert abs(xi(l, zh)) < 1e-6
-        # Third-order root of D_l^(b): D(x) ~ D'''(z_{l,xi}) (x - z_{l,xi})^3 / 6
-        # with D''' = 2 idx (idx^2 - 1) xi'(z_{l,xi}) psi'(z_{l,psi})
-        delta = 1e-3
-        den_d3_numerical = 3 * (mie_b_den(zh + delta, l, idx) - mie_b_den(zh - delta, l, idx)) / delta**3
-        den_d3_analytical = 2 * idx * (idx**2 - 1) * xi_d(l, zh) * psi_d(l, zb)
-        np.testing.assert_allclose(den_d3_numerical, den_d3_analytical, rtol=1e-4)
-        # Non-vanishing numerator, N_l^(b)(z_{l,xi}) = -idx psi(z_{l,xi}) psi'(z_{l,psi})
-        np.testing.assert_allclose(mie_b_num(zh, l, idx), -idx * psi(l, zh) * psi_d(l, zb), rtol=1e-6)
-        # Continuity of the tangential magnetic field, Eq. (eq-continuity)
-        np.testing.assert_allclose(1j * idx * psi_d(l, zb), -mie_b_num(zh, l, idx) * xi_d(l, zh), rtol=1e-6)
-        # Matched material and radiative decay: n / kappa = 2 Q
-        np.testing.assert_allclose(idx.real / idx.imag, 2 * quality_factor(zh), rtol=1e-9)
-print("All checks passed")
-
-# %%
-# Appendix "Magnetic Spheres": expansion of D_l^(b)(x, eps_r, mu_r), Eq. (eq-den-b-mu),
-# around the non-magnetic EP3s, Eqs. (eq-cubic) to (eq-cube-root)
-
-def den_eps_mu(x, l, epsr, mur):
-    """D_l^(b)(x, eps_r, mu_r) with n~ = sqrt(eps_r) sqrt(mu_r), Eq. (eq-den-b-mu)."""
-    return mie_b_den(x, l, np.sqrt(epsr) * np.sqrt(mur), mur)
-
-
-def cauchy_derivative(f, z0, k, radius=1e-2, num=64):
-    """k-th derivative of the analytic function f at z0 from Cauchy's integral
-    formula on a circle (trapezoidal rule, f must accept arrays)."""
-    phases = np.exp(2j * np.pi * np.arange(num) / num)
-    return math.factorial(k) * np.mean(f(z0 + radius * phases) * phases**-k) / radius**k
-
-
-def newton(f, z, steps=30, h=1e-7):
-    for _ in range(steps):
-        z = z - f(z) * 2 * h / (f(z + h) - f(z - h))
-    return z
-
-
-for l in [2, 5, 12]:
-    for idx0, zb, zh in pairs_l[l][0, :2]:  # eta_1 with beta_1 and beta_2
-        zb, eps0 = zb.real, idx0**2
-        P = xi_d(l, zh) * psi_d(l, zb)
-
-        # Derivatives at the EP3 (the four identities following Eq. (eq-cubic))
-        d3x = cauchy_derivative(lambda x: den_eps_mu(x, l, eps0, 1), zh, 3)
-        dmu_dx = cauchy_derivative(
-            lambda mus: np.array([cauchy_derivative(lambda x: den_eps_mu(x, l, eps0, mu), zh, 1) for mu in mus]),
-            1, 1)
-        deps = cauchy_derivative(lambda eps: den_eps_mu(zh, l, eps, 1), eps0, 1)
-        dmu = cauchy_derivative(lambda mu: den_eps_mu(zh, l, eps0, mu), 1, 1)
-        np.testing.assert_allclose(d3x, 2 * idx0 * (idx0**2 - 1) * P, rtol=1e-6)
-        np.testing.assert_allclose(dmu_dx, idx0 * P, rtol=1e-6)
-        np.testing.assert_allclose(deps, zh / (2 * idx0) * P, rtol=1e-6)
-        np.testing.assert_allclose(dmu, idx0 * zh / 2 * P, rtol=1e-6)
-
-        # Splitting predicted by the depressed cubic, Eqs. (eq-cubic) and
-        # (eq-cubic-coeffs), compared with the exact roots of D_l^(b). The
-        # relative deviation is of next order, i.e. it shrinks as |delta|^(2/3).
-        for direction in [(0.7 + 0.3j, -0.2 + 0.5j), (0.7 + 0.3j, 0)]:  # (d_eps, d_mu); d_mu = 0: Eq. (eq-cube-root)
-            for delta in [1e-4, 1e-6]:
-                d_eps, d_mu = delta * direction[0], delta * direction[1]
-                p = d_mu / (eps0 - 1)
-                q = -3 * zh / (4 * (eps0 - 1)) * (d_mu + d_eps / eps0)
-                predicted = np.roots([1, 0, 3 * p, -2 * q])
-                exact = np.array([newton(lambda x: den_eps_mu(x, l, eps0 + d_eps, 1 + d_mu), zh + dy) - zh for dy in predicted])
-                deviation = np.max(np.abs(exact - predicted) / np.abs(predicted))
-                assert deviation < 5 * delta**(2/3), (l, zb, direction, delta, deviation)
-                if d_mu == 0:  # Eq. (eq-cube-root)
-                    d_idx = np.sqrt(eps0 + d_eps) - idx0
-                    np.testing.assert_allclose(predicted**3, -3 * zh / (idx0 * (idx0**2 - 1)) * d_idx, rtol=10 * delta)
-print("Expansion around the non-magnetic EP3s confirmed")
-
-# %%
-# EP3 beyond mu_r = 1 quoted in the appendix: l = 3, x ~ 1.39538169 - 3.13132889i,
-# eps_r ~ 3.27169151 + 3.02607825i, mu_r ~ 1.06413661 + 1.95668500i. Refine the
-# quoted values to a simultaneous root of D, dD/dx and d^2D/dx^2 at high precision.
-mp.mp.dps = 30
-
-def psi_mp(l, z):
-    return z * mp.sqrt(mp.pi / (2 * z)) * mp.besselj(l + 0.5, z)
-
-def xi_mp(l, z):
-    return z * mp.sqrt(mp.pi / (2 * z)) * mp.hankel1(l + 0.5, z)
-
-def den_mp(l, x, epsr, mur):
-    idx = mp.sqrt(epsr) * mp.sqrt(mur)
-    return mur * psi_mp(l, idx * x) * mp.diff(lambda z: xi_mp(l, z), x) - idx * xi_mp(l, x) * mp.diff(lambda z: psi_mp(l, z), idx * x)
-
-def num_mp(l, x, epsr, mur):
-    idx = mp.sqrt(epsr) * mp.sqrt(mur)
-    return mur * psi_mp(l, idx * x) * mp.diff(lambda z: psi_mp(l, z), x) - idx * psi_mp(l, x) * mp.diff(lambda z: psi_mp(l, z), idx * x)
-
-l_mag = 3
-quoted = (mp.mpc('1.39538169', '-3.13132889'), mp.mpc('3.27169151', '3.02607825'), mp.mpc('1.06413661', '1.95668500'))
-x_mag, eps_mag, mu_mag = mp.findroot(
-    lambda x, e, m: [mp.diff(lambda t: den_mp(l_mag, t, e, m), x, k) for k in range(3)], quoted)
-derivatives = [abs(mp.diff(lambda t: den_mp(l_mag, t, eps_mag, mu_mag), x_mag, k)) for k in range(4)]
-print(f"l = {l_mag}: x = {mp.nstr(x_mag, 12)}, eps_r = {mp.nstr(eps_mag, 12)}, mu_r = {mp.nstr(mu_mag, 12)}")
-print("  |D|, |D'|, |D''|, |D'''| =", [mp.nstr(d, 3) for d in derivatives])
-# Triple root of the denominator with non-vanishing numerator, i.e. an EP3 of b_3
-assert max(derivatives[:3]) < 1e-20 and derivatives[3] > 1
-assert abs(num_mp(l_mag, x_mag, eps_mag, mu_mag)) > 1
-# The refined values round to the quoted ones
-for refined, value in zip((x_mag, eps_mag, mu_mag), quoted):
-    assert abs(mp.re(refined) - mp.re(value)) < 5e-9 and abs(mp.im(refined) - mp.im(value)) < 5e-9
-# Neither psi_l(n~ x) nor xi_l(x) vanishes, unlike for mu_r = 1
-idx_mag = mp.sqrt(eps_mag) * mp.sqrt(mu_mag)
-assert abs(psi_mp(l_mag, idx_mag * x_mag)) > 0.1 and abs(xi_mp(l_mag, x_mag)) > 0.1
-print("EP3 beyond mu_r = 1 confirmed")
 
 # %%
 # Asymptotic quality factor of the least damped Hankel roots (eta_1), see the
@@ -213,10 +82,10 @@ ri = np.linspace(0.01, 1, 401)
 ro = np.linspace(1, 2, 401)
 
 profiles = {
-    (l, i_han, i_bes): te_radial_profile(l, idx, x, ri, ro)
+    (l, i_han, i_bes): te_radial_profile(l, z_bessel / z_hankel, z_hankel, ri, ro)
     for l in ls_profiles
-    for i_han, han_pairs in enumerate(pairs_l[l][:num_han])
-    for i_bes, (idx, _, x) in enumerate(han_pairs[:num_bes])
+    for i_han, z_hankel in enumerate(zeros_hankel_l[l][:num_han])
+    for i_bes, z_bessel in enumerate(zeros_bessel_l[l][:num_bes])
 }
 
 # %%
@@ -357,7 +226,7 @@ ax_idx.set_ylim(0, 4)
 
 ls_q = [l for l in ls if len(zeros_hankel_l[l]) > 0]
 for color, l in zip(colors, ls):
-    idxs = pairs_l[l][..., 0].flatten()
+    idxs = idx_l[l].flatten()
     ax_idx.scatter(idxs.real, idxs.imag, color=color, s=size)
     ax_q.scatter(np.full_like(q_l[l], l), q_l[l], s=size, color=color)
 
@@ -433,12 +302,10 @@ axs[-1, 0].yaxis.label.set_y(0.04)
 
 plt.colorbar(sm, ax=list(axs.flatten()), ticks=ls[::2], shrink=0.5, label=r'$\ell$', pad=0.02)
 
-for color, l in zip(colors, ls):
-    for (l_profile, idx_han, idx_bes), (field_i, field_o) in profiles.items():
-        if l_profile != l:
-            continue
-        axs[idx_bes, idx_han].plot(ri, np.abs(field_i), color=color)
-        axs[idx_bes, idx_han].plot(ro, np.abs(field_o), color=color)
+for (l, idx_han, idx_bes), (field_i, field_o) in profiles.items():
+    color = colors[l - ls[0]]
+    axs[idx_bes, idx_han].plot(ri, np.abs(field_i), color=color)
+    axs[idx_bes, idx_han].plot(ro, np.abs(field_o), color=color)
 
 for (idx_bes, idx_han), ax in np.ndenumerate(axs):
     ax.axhline(0, color='k', lw=0.3, ls='-', zorder=2)

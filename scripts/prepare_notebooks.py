@@ -15,7 +15,7 @@ PAGES = {
     "01_analytical": {
         "title": "Analytical EP3s",
         "intro": "Locates the EP3s of the TE resonances of a non-magnetic sphere analytically, "
-        "verifies them, and generates `EP_locations.pdf` and `Radial_Profiles.pdf`.",
+        "estimates their quality factors, and generates `EP_locations.pdf` and `Radial_Profiles.pdf`.",
     },
     "02_numerics": {
         "title": "Resonances Around an EP3",

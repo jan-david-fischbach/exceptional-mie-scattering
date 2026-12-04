@@ -29,7 +29,7 @@ import trimesh
 from joblib import Parallel, delayed
 from matplotlib import colormaps
 from mathutils import Vector
-from mie import domain_mask, find_EPs, mie_poles
+from mie import domain_mask, ep3, mie_poles
 
 folder = Path(__file__).parent.resolve() if '__file__' in globals() else Path.cwd()
 out_folder = folder / "out" / "riemann_surface"
@@ -37,7 +37,7 @@ out_folder.mkdir(parents=True, exist_ok=True)
 
 # %%
 l = 12
-idx_ep, _, x_ep = find_EPs([l])[3][l][0, 0]
+idx_ep, x_ep = ep3(l, eta=1, beta=1)
 n0, kappa0 = idx_ep.real, idx_ep.imag
 
 # Poles on a grid of refractive indices around the EP3, denser close to it

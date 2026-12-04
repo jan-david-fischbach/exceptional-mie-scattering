@@ -25,22 +25,19 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import scienceplots
+import scienceplots  # registers the 'science' style
 from joblib import Parallel, delayed
 from matplotlib.transforms import ScaledTranslation
-from mie import domain_mask, find_EPs, mie_poles, te_field_z, te_radial_profile
+from mie import domain_mask, ep3, mie_poles, te_field_z, te_radial_profile
 
 folder = Path(__file__).parent.resolve() if '__file__' in globals() else Path.cwd()
 fig_folder = folder.parent / "figures"
 
 # %%
-# Selecting which EP3 to plot. EP3 at idx = z_{l,psi} / z_{l,xi} and x = z_{l,xi}, Eq. (eq-both)
+# The EP3 formed by eta_1 and beta_1 at l = 12, Eq. (eq-both)
 l = 12
 m = 12
-idx_han = 0  # eta_1
-idx_bes = 0  # beta_1
-
-idx_ep, _, x_ep = find_EPs([l])[3][l][idx_han, idx_bes]
+idx_ep, x_ep = ep3(l, eta=1, beta=1)
 n0, kappa0 = idx_ep.real, idx_ep.imag
 print(f"EP at n={n0:.8f}, kappa={kappa0:.8f}, size parameter x={x_ep:.8f}")
 print(f"Permittivity: {idx_ep**2:.8f}")
@@ -49,11 +46,11 @@ print(f"Permittivity: {idx_ep**2:.8f}")
 # Field slices of frak{E}_z at the EP3, Eq. (eq-numerator-field)
 coords = np.linspace(-2, 2, 401)
 
-xy_xx, xy_yy = np.meshgrid(coords, coords, indexing='ij')
-xy_slice = te_field_z(l, m, idx_ep, x_ep, xy_xx, xy_yy, np.zeros_like(xy_xx)).real
-
-xz_xx, xz_zz = np.meshgrid(coords, coords, indexing='ij')
-xz_slice = te_field_z(l, m, idx_ep, x_ep, xz_xx, np.zeros_like(xz_xx), xz_zz).real
+# Both planes share the in-plane grid (u, v): (x, y) and (x, z), respectively
+uu, vv = np.meshgrid(coords, coords, indexing='ij')
+zeros = np.zeros_like(uu)
+xy_slice = te_field_z(l, m, idx_ep, x_ep, uu, vv, zeros).real
+xz_slice = te_field_z(l, m, idx_ep, x_ep, uu, zeros, vv).real
 
 # %%
 # Poles of b_l on a grid of refractive indices around the EP3, denser close to it
@@ -66,35 +63,36 @@ ns = np.linspace(-ext, +ext, res)**3 + n0
 kappas = np.linspace(-ext, +ext, res)**3 + kappa0
 
 get_poles = partial(mie_poles, l=l, k0s=k0s, domain=[0-6j, 15+0j])
-pss = Parallel(n_jobs=-1)(
-    delayed(get_poles)(n1, kappa1) for n1 in ns for kappa1 in kappas
-)
+poles_flat = Parallel(n_jobs=-1)(delayed(get_poles)(n1, kappa1) for n1 in ns for kappa1 in kappas)
+# poles_at[i_n][i_k]: the poles at (ns[i_n], kappas[i_k])
+poles_at = [poles_flat[i_n * len(kappas):(i_n + 1) * len(kappas)] for i_n in range(len(ns))]
 
 # %%
 # Pole trajectories along a path through parameter space: decreasing kappa at
 # fixed n, starting at the EP3
 path_len = 0.5 * ext**3
 EP3_domain = np.array([8-5.5j, 12-1j])
-i_n = np.argmin(np.abs(ns-n0))
-i_k0 = np.argmin(np.abs(kappas-kappa0))
-path_kappas = kappas[(kappas < kappa0) & (kappas >= kappa0 - path_len)]
+i_n0 = np.argmin(np.abs(ns - n0))
+i_k0 = np.argmin(np.abs(kappas - kappa0))
+path_i_ks = np.flatnonzero((kappas < kappa0) & (kappas >= kappa0 - path_len))
+path_kappas = kappas[path_i_ks]
 
 # Unperturbed simple pole: the pole outside the EP3 region at the EP3 parameters
-ps0 = pss[i_k0+i_n*len(kappas)]
+ps0 = poles_at[i_n0][i_k0]
 ps0 = ps0[~domain_mask(EP3_domain, ps0)]
 x_sp = ps0[np.argmin(np.abs(ps0 - (13.3-4.7j)))]
 
 # Track the poles from the far end of the path into the EP3 by continuity
 distinct_ps = np.empty((len(path_kappas), 3), dtype=complex)
 simple_ps = np.empty(len(path_kappas), dtype=complex)
-for i_lk, kappa1 in enumerate(path_kappas):
-    ps = pss[np.argmin(np.abs(kappas-kappa1))+i_n*len(kappas)]
-    simple_ps[i_lk] = ps[np.argmin(np.abs(ps - x_sp))]
+for step, i_k in enumerate(path_i_ks):
+    ps = poles_at[i_n0][i_k]
+    simple_ps[step] = ps[np.argmin(np.abs(ps - x_sp))]
     ps = ps[domain_mask(EP3_domain, ps)]
-    if i_lk == 0:
-        distinct_ps[i_lk] = ps[np.argsort(np.imag(ps))]
+    if step == 0:
+        distinct_ps[step] = ps[np.argsort(np.imag(ps))]
     else:
-        distinct_ps[i_lk] = [ps[np.argmin(np.abs(ps - p))] for p in distinct_ps[i_lk-1]]
+        distinct_ps[step] = [ps[np.argmin(np.abs(ps - p))] for p in distinct_ps[step - 1]]
 
 # Eigenfrequency displacements |delta x| versus |delta_idx|^(1/3). Along the
 # path the perturbation is purely imaginary, |delta_idx| = kappa0 - kappa.
@@ -124,13 +122,11 @@ plt.style.use('science')
 plt.rcParams['figure.dpi'] = 200
 
 def to_color(n1, kappa1):
-  """Hue: direction, saturation: distance of (n1, kappa1) from the EP3."""
-  k = kappa1-kappa0
-  n = n1-n0
-  color_rgb = np.array(plt.cm.hsv(np.arctan2(k, n)/(2*np.pi) + 0.5)[:3])
-  r = np.hypot(k, n)/(np.sqrt(2)*1.01*ext**3)
-  alpha = (1 - r) ** 3
-  return tuple(color_rgb * alpha + (1 - alpha)) + (1,)
+    """Hue: direction, saturation: distance of (n1, kappa1) from the EP3."""
+    dk, dn = kappa1 - kappa0, n1 - n0
+    color_rgb = np.array(plt.cm.hsv(np.arctan2(dk, dn) / (2*np.pi) + 0.5)[:3])
+    alpha = (1 - np.hypot(dk, dn) / (np.sqrt(2) * 1.01 * ext**3)) ** 3
+    return tuple(color_rgb * alpha + (1 - alpha)) + (1,)
 
 # %%
 # Figure main_fig.pdf
@@ -155,11 +151,11 @@ gs.set_width_ratios(width_ratios)
 fld_gs = gs[0, 2].subgridspec(1, 5, width_ratios=[fld_side, fld_gap, fld_side, cax_pad, cax_w], wspace=0)
 
 axs = {
-  'cplx_plane' : fig.add_subplot(gs[:, 0]),
-  'xy_plane' : fig.add_subplot(fld_gs[0, 0]),
-  'xz_plane' : fig.add_subplot(fld_gs[0, 2]),
-  'radial_profile' : fig.add_subplot(gs[1, 2]),
-  'scaling' : fig.add_subplot(gs[:, 4]),
+    'cplx_plane': fig.add_subplot(gs[:, 0]),
+    'xy_plane': fig.add_subplot(fld_gs[0, 0]),
+    'xz_plane': fig.add_subplot(fld_gs[0, 2]),
+    'radial_profile': fig.add_subplot(gs[1, 2]),
+    'scaling': fig.add_subplot(gs[:, 4]),
 }
 fld_cax = fig.add_subplot(fld_gs[0, 4])
 
@@ -177,13 +173,13 @@ axs['colorbar'].set_anchor('N')
 # (a) poles in the complex plane, colored by their (n, kappa)
 plt.sca(axs['cplx_plane'])
 pole_x, pole_y, pole_colors, pole_dists = [], [], [], []
-for i_n1, n1 in enumerate(ns):
-  for i_k1, kappa1 in enumerate(kappas):
-      ps = pss[i_k1+i_n1*len(kappas)]
-      pole_x.extend(ps.real)
-      pole_y.extend(ps.imag)
-      pole_colors.extend([to_color(n1, kappa1)] * len(ps))
-      pole_dists.extend([np.hypot(n1-n0, kappa1-kappa0)] * len(ps))
+for i_n, n1 in enumerate(ns):
+    for i_k, kappa1 in enumerate(kappas):
+        ps = poles_at[i_n][i_k]
+        pole_x.extend(ps.real)
+        pole_y.extend(ps.imag)
+        pole_colors.extend([to_color(n1, kappa1)] * len(ps))
+        pole_dists.extend([np.hypot(n1 - n0, kappa1 - kappa0)] * len(ps))
 
 # Draw from the inside out (smallest parameter displacements first), so that
 # the overlapping markers at the center of each pole's color wheel are covered
@@ -227,9 +223,9 @@ axs['colorbar'].set_xlim(max(ns), min(ns))
 axs['colorbar'].set_ylim(max(kappas), min(kappas))
 
 for k in kappas:
-  plt.axhline(k, color='k', lw=0.3, alpha=0.1)
+    plt.axhline(k, color='k', lw=0.3, alpha=0.1)
 for n in ns:
-  plt.axvline(n, color='k', lw=0.3, alpha=0.1)
+    plt.axvline(n, color='k', lw=0.3, alpha=0.1)
 
 axs['colorbar'].yaxis.tick_right()
 axs['colorbar'].yaxis.set_label_position("right")
@@ -262,27 +258,27 @@ axs['cplx_plane'].text(x_sp.real - 0.3, x_sp.imag - 0.6, 'simple pole', ha='righ
 # ------------------------------------------------------------------
 # (b) radial profiles of the three split resonances away from the EP3 and
 # field slices at the EP3
-axins = axs['radial_profile']
+ax = axs['radial_profile']
 for ls, (field_i, field_o) in zip(lss, profiles_split):
-  axins.plot(ri, np.abs(field_i), "k", ls=ls)
-  axins.plot(ro, np.abs(field_o), "k", ls=ls)
+    ax.plot(ri, np.abs(field_i), "k", ls=ls)
+    ax.plot(ro, np.abs(field_o), "k", ls=ls)
 
-axins.axvline(1, color='k', lw=0.5)
-axins.set_ylim(0, 0.35)
-axins.set_xlim(0.3, 1.5)
-axins.set_xlabel(r'$r/R$')
-axins.set_ylabel(r'$|\mathfrak{E}(r)|$', y=0.28, labelpad=-5)
+ax.axvline(1, color='k', lw=0.5)
+ax.set_ylim(0, 0.35)
+ax.set_xlim(0.3, 1.5)
+ax.set_xlabel(r'$r/R$')
+ax.set_ylabel(r'$|\mathfrak{E}(r)|$', y=0.28, labelpad=-5)
 
 vmax = 0.1
 vmin = -vmax
 field_style = dict(shading='auto', vmax=vmax, vmin=vmin, cmap="RdBu", rasterized=True)
 plane_label_style = dict(va='bottom', ha='right', fontsize=8, color='white', rotation=90,
                          bbox=dict(boxstyle='round,pad=0.2', facecolor='black', alpha=0.5, edgecolor='none'))
-axs['xy_plane'].pcolormesh(xy_xx, xy_yy, xy_slice, **field_style)
+axs['xy_plane'].pcolormesh(uu, vv, xy_slice, **field_style)
 axs['xy_plane'].text(0.98, 0.05, "xy-plane", transform=axs['xy_plane'].transAxes, **plane_label_style)
 axs['xy_plane'].text(0.04, 1.05, r"$\Re\{\mathfrak{E}_z\}$", transform=axs['xy_plane'].transAxes,
             va='bottom', ha='left', fontsize=8, color='k')
-cm = axs['xz_plane'].pcolormesh(xz_xx, xz_zz, xz_slice, **field_style)
+cm = axs['xz_plane'].pcolormesh(uu, vv, xz_slice, **field_style)
 axs['xz_plane'].text(0.98, 0.05, "xz-plane", transform=axs['xz_plane'].transAxes, **plane_label_style)
 
 # The colorbar is too narrow for outside labels, so write them inside the bar,
@@ -330,10 +326,10 @@ plt.ylabel(r'$|\delta x|$', y=y_label, labelpad=-5)
 
 for ax, letter in zip([axs['cplx_plane'], axs['radial_profile'], axs['scaling']], 'abc'):
     ax.annotate(
-          f" ({letter})",
-          xy=(0, 1), xycoords='axes fraction',
-          xytext=(0.5, -0.5), textcoords='offset fontsize',
-          fontsize='medium', horizontalalignment='left', verticalalignment='top', fontfamily='serif')
+        f" ({letter})",
+        xy=(0, 1), xycoords='axes fraction',
+        xytext=(0.5, -0.5), textcoords='offset fontsize',
+        fontsize='medium', horizontalalignment='left', verticalalignment='top', fontfamily='serif')
 
 fig.canvas.draw()
 renderer = fig.canvas.get_renderer()
