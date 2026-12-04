@@ -1,0 +1,80 @@
+# See docs at: https://mystmd.org/guide/frontmatter
+version: 1
+project:
+  exports:
+  - format: tex+pdf
+    template: https://github.com/jan-david-fischbach/physical_review_journals/archive/refs/heads/main.zip
+    output: exports/article
+    keywords: Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering
+    additional_packages: cancel
+    formatting: twocolumn
+    superscriptaddress: true
+    nofootinbib: true
+    groupedaddress: false
+    paper_size: a4paper
+    article: article.md
+
+  title: "Exceptional Mie Scattering by Dielectric Spheres"
+  short_title: Mie Exceptional Points
+  description: 
+  keywords: [Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering]
+  github: https://github.com/jan-david-fischbach/exceptional-mie-scattering
+  toc:
+    - file: article.md
+  bibliography:
+  - miep.bib
+
+  numbering:
+    headings: true
+  
+  authors: 
+  - name: Jan David Fischbach
+    affiliations:
+      - Institute of Nanotechnology, Karlsruhe Institute of Technology (KIT), Hermann-von-Helmholtz-Platz 1, 76344 Eggenstein-Leopoldshafen, Germany
+    email: fischbach@kit.edu
+    orcid: 0009-0003-8765-8920
+    github: jan-david-fischbach
+
+  - name: Felix Binkowski
+    affiliations:
+      - Zuse Institute Berlin, Takustraße 7, 14195 Berlin, Germany
+    orcid: 0000-0002-4728-8887
+
+  - name: Sven Burger
+    affiliations:
+      - Zuse Institute Berlin, Takustraße 7, 14195 Berlin, Germany
+      - JCMwave GmbH, Bolivarallee 22, 14050 Berlin, Germany
+    orcid: 0000-0002-3140-5380
+
+  - name: Julius T. Gohsrich
+    affiliations:
+      - Max Planck Institute for the Science of Light, Staudtstraße 2, 91058 Erlangen, Germany
+      - Department of Physics, Friedrich-Alexander-Universität Erlangen-Nürnberg, Staudtstraße 7, 91058 Erlangen, Germany
+    orcid: 0000-0001-6725-2171
+
+  - name: Julius Kullig
+    affiliations:
+      - Otto von Guericke University Magdeburg, Faculty of Natural Sciences, Institute of Physics, Universitätsplatz 2, 39106 Magdeburg, Germany
+
+  - name: Anton Montag
+    affiliations:
+      - Max Planck Institute for the Science of Light, Staudtstraße 2, 91058 Erlangen, Germany
+      - Department of Physics, Friedrich-Alexander-Universität Erlangen-Nürnberg, Staudtstraße 7, 91058 Erlangen, Germany
+    orcid: 0009-0003-3131-1522
+
+  - name: Carsten Rockstuhl
+    affiliations:
+      - Institute of Nanotechnology, Karlsruhe Institute of Technology (KIT), Hermann-von-Helmholtz-Platz 1, 76344 Eggenstein-Leopoldshafen, Germany
+      - Institute of Theoretical Solid-State Physics, Karlsruhe Institute of Technology (KIT), Kaiserstraße 12, 76131 Karlsruhe, Germany
+    orcid: 0000-0002-5868-0526
+    
+  - name: Jan Wiersig
+    affiliations:
+      - Otto von Guericke University Magdeburg, Faculty of Natural Sciences, Institute of Physics, Universitätsplatz 2, 39106 Magdeburg, Germany
+    orcid: 0000-0003-2764-1660
+
+    
+site:
+  template: article-theme
+  options:
+    numbered_references: true

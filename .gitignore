@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[oc]
+.venv
+
+# Jupyter notebooks are generated from the .py files with jupytext
+*.ipynb
+
+# Notebook outputs
+notebooks/out/
+
+# MyST build outputs
+_build/
+exports/
+
+# Blender
+*.blend
+*.blend1
+
+.env

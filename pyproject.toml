@@ -1,0 +1,28 @@
+[project]
+name = "miep"
+version = "0.1.0"
+description = "Code and manuscript for \"Exceptional Mie Scattering by Dielectric Spheres\""
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "blender-plots>=1.0.15",
+    "bpy>=5.2.1",
+    "diffaaable>=1.3.1",
+    "ipykernel>=7.3.0",
+    "ipympl>=0.10.0",
+    "jax>=0.10.1",
+    "joblib>=1.5.3",
+    "jupyter>=1.1.1",
+    "jupytext>=1.19.3",
+    "matplotlib>=3.10.9",
+    "mpmath>=1.4.1",
+    "mystmd>=1.10.1",
+    "networkx>=3.6.1",
+    "nlopt>=2.10.0",
+    "pandoc>=2.4",
+    "pyglet<2",
+    "scienceplots>=2.2.1",
+    "scikit-image>=0.26.0",
+    "treaaams>=0.4.6rc5",
+    "trimesh>=5.1.0",
+]
