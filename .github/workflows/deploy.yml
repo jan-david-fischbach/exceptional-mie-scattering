@@ -30,7 +30,7 @@ jobs:
 
       - name: Install MyST and figure conversion tools
         run: |
-          npm install -g mystmd
+          npm install -g mystmd@1.15.0
           sudo apt-get update
           sudo apt-get install -y imagemagick ghostscript webp
           # Ubuntu's ImageMagick policy blocks PDF input, which MyST needs to convert the PDF figures for the web

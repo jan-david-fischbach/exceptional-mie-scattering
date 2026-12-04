@@ -75,6 +75,7 @@ project:
 
     
 site:
-  template: article-theme
+  # Pinned to v1.4.1: article-theme v2.x currently fails to render static HTML
+  template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
   options:
     numbered_references: true
