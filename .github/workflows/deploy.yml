@@ -22,9 +22,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -32,16 +32,16 @@ jobs:
         run: |
           npm install -g mystmd
           sudo apt-get update
-          sudo apt-get install -y imagemagick ghostscript
+          sudo apt-get install -y imagemagick ghostscript webp
           # Ubuntu's ImageMagick policy blocks PDF input, which MyST needs to convert the PDF figures for the web
-          sudo sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-6/policy.xml
+          for f in /etc/ImageMagick-*/policy.xml; do sudo sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' "$f"; done
 
       - name: Build HTML
         run: myst build --html
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _build/html
 
