@@ -1,4 +1,4 @@
-name: Deploy MyST site to GitHub Pages
+name: Deploy notebooks to GitHub Pages
 
 on:
   push:
@@ -28,16 +28,25 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install MyST and figure conversion tools
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install MyST and LaTeX (the SciencePlots style renders text with LaTeX)
         run: |
           npm install -g mystmd@1.15.0
           sudo apt-get update
-          sudo apt-get install -y imagemagick ghostscript webp
-          # Ubuntu's ImageMagick policy blocks PDF input, which MyST needs to convert the PDF figures for the web
-          for f in /etc/ImageMagick-*/policy.xml; do sudo sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' "$f"; done
+          sudo apt-get install -y --no-install-recommends texlive-latex-extra texlive-fonts-recommended cm-super dvipng
 
-      - name: Build HTML
-        run: myst build --html
+      - name: Install the Python environment
+        # Blender is only needed for the Riemann surface notebook, which is not executed
+        run: uv sync --no-install-package bpy --no-install-package blender-plots
+
+      - name: Convert the notebooks
+        run: uv run --no-sync python scripts/prepare_notebooks.py
+
+      - name: Build HTML and execute the notebooks
+        run: |
+          source .venv/bin/activate
+          myst build --html --execute
 
       - uses: actions/configure-pages@v5
 

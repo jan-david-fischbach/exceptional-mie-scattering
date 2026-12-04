@@ -1,86 +1,12 @@
 [tools]
-node = "latest"
-pandoc = "latest"
-tinytex = "latest"
-typst = "latest"
+node = "22"
 uv = "latest"
-watchexec = "latest"
 
-[tasks.texdeps]
-description = "Install TeXLive packages (runs once)"
-run = """
-  if [ ! -f ~/.local/state/mise/texdeps-installed ]; then
-    tlmgr update --self && tlmgr install orcidlink cancel braket revtex type1cm cm-super underscore dvipng
-    mkdir -p ~/.local/state/mise
-    touch ~/.local/state/mise/texdeps-installed
-  fi
-"""
-sources = ["~/.local/state/mise/texdeps-installed"]
-outputs = { auto = true }
+[tasks.notebooks]
+description = "Convert the notebook scripts to .ipynb for the website"
+run = "uv run python scripts/prepare_notebooks.py"
 
-[tasks.pdf]
-depends = ["texdeps"]
-description = "Build the PDF"
-run = "uv run myst build --pdf --execute"
-sources = ["article.md"]
-
-[tasks.redline]
-depends = ["texdeps"]
-description = "Build a redlined PDF (latexdiff) between two commits, e.g. `mise run redline e04b851 HEAD`"
-usage = '''
-arg "<old>" help="Commit of the original version"
-arg "[new]" help="Commit of the revised version (omit for the current working tree)"
-'''
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-command -v latexdiff >/dev/null || { tlmgr update --self && tlmgr install latexdiff; }
-root="$PWD"
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-
-# Export the LaTeX source of one version into $tmp/<name>
-export_tex() {
-  local name="$1" rev="$2"
-  mkdir -p "$tmp/$name"
-  if [ -n "$rev" ]; then
-    git archive "$rev" | tar -x -C "$tmp/$name"
-  else
-    git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t "$tmp/$name"
-  fi
-  # Reuse the downloaded template instead of fetching it again
-  [ -d _build/templates ] && mkdir -p "$tmp/$name/_build" && cp -r _build/templates "$tmp/$name/_build/"
-  (cd "$tmp/$name" && "$root/.venv/bin/myst" build --pdf >/dev/null)
-}
-
-old="${usage_old}"
-new="${usage_new:-}"
-export_tex old "$old"
-export_tex new "$new"
-
-tex="$tmp/new/exports/article/article_pdf_tex"
-latexdiff "$tmp/old/exports/article/article_pdf_tex/article.tex" "$tex/article.tex" > "$tex/redline.tex"
-(cd "$tex" && latexmk -xelatex -shell-escape -interaction=nonstopmode -f redline.tex >/dev/null || true)
-
-out="exports/redline_$(git rev-parse --short "$old")_$( [ -n "$new" ] && git rev-parse --short "$new" || echo worktree ).pdf"
-cp "$tex/redline.pdf" "$out"
-echo "Redlined PDF written to $out"
-'''
-
-[tasks.watch]
-description = "Watch article.md and rebuild the PDF on changes (skips repeated setup)"
-run = "mise watch --skip-deps pdf"
-
-[tasks.bib]
-# urldate is dropped so the bibliography never prints "Online; accessed ..."
-run = 'curl -sf "http://127.0.0.1:23119/better-bibtex/export?/library;id:1/collection;key:5JHDN75J/miep.bibtex" | sed "/^[[:space:]]*urldate[[:space:]]*=/d" > miep.bib'
-
-[tasks.count]
-run = '''
-	wget https://raw.githubusercontent.com/matteoacrossi/texprlcount/master/texprlcount.pl -O exports/texprlcount.pl
-	# Count a temporary copy without the appendix (from the appendix up to the bibliography)
-	dir=exports/article/article_pdf_tex
-	perl -0777 -pe 's/(\\appendix\b|\\section\*?\{Appendix[^}]*\}).*?(?=\\bibliography\{)//s' $dir/article.tex > $dir/article_count.tex
-	# cp $dir/article.bbl $dir/article_count.bbl
-	perl exports/texprlcount.pl $dir/article_count.tex
-'''
+[tasks.site]
+depends = ["notebooks"]
+description = "Preview the website locally, executing the notebooks"
+run = "uv run myst start --execute"

@@ -1,34 +1,10 @@
 # See docs at: https://mystmd.org/guide/frontmatter
 version: 1
 project:
-  exports:
-  - format: tex+pdf
-    template: https://github.com/jan-david-fischbach/physical_review_journals/archive/refs/heads/main.zip
-    output: exports/article
-    keywords: Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering
-    additional_packages: cancel
-    formatting: twocolumn
-    superscriptaddress: true
-    nofootinbib: true
-    groupedaddress: false
-    paper_size: a4paper
-    article: article.md
-
-  title: "Exceptional Mie Scattering by Dielectric Spheres"
-  short_title: Mie Exceptional Points
-  description: 
+  title: Exceptional Mie Scattering by Dielectric Spheres
+  description: Notebooks for the article Exceptional Mie Scattering by Dielectric Spheres
   keywords: [Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering]
   github: https://github.com/jan-david-fischbach/exceptional-mie-scattering
-  toc:
-    - file: article.md
-  plugins:
-  - appendix.mjs
-  bibliography:
-  - miep.bib
-
-  numbering:
-    headings: true
-  
   authors: 
   - name: Jan David Fischbach
     affiliations:
@@ -74,10 +50,12 @@ project:
     affiliations:
       - Otto von Guericke University Magdeburg, Faculty of Natural Sciences, Institute of Physics, Universitätsplatz 2, 39106 Magdeburg, Germany
     orcid: 0000-0003-2764-1660
-
-    
+  toc:
+    - file: index.md
+    - file: notebooks/01_analytical.ipynb
+    - file: notebooks/02_numerics.ipynb
+    - file: notebooks/03_riemann_surface.ipynb
+    - file: mie.md
 site:
-  # Pinned to v1.4.1: article-theme v2.x currently fails to render static HTML
-  template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
-  options:
-    numbered_references: true
+  # Pinned to v1.4.1: book-theme v2.x currently fails to render static HTML
+  template: https://github.com/myst-templates/book-theme/archive/23f2df5493e23dfb1d9433c8aa64c87beb4232a3.zip
