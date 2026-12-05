@@ -11,7 +11,7 @@
 #       format_version: '1.3'
 #       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: miep (3.13.x)
+#     display_name: 04_exceptional_mie_scattering (3.13.15)
 #     language: python
 #     name: python3
 # ---

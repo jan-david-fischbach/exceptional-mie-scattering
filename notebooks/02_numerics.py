@@ -13,13 +13,14 @@
 #       format_version: '1.3'
 #       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: miep (3.13.x)
+#     display_name: 04_exceptional_mie_scattering (3.13.15)
 #     language: python
 #     name: python3
 # ---
 
 # %%
-# Poles around the EP3 (l=12, m=12, eta_1, beta_1) and figure main_fig.pdf
+# Poles around the EP3 (l=12, m=12, eta_1, beta_1) and figure main_fig.pdf 
+# This notebook should take ca. 5 minutes to run (due to the high resolution of the perturbation plot)
 from functools import partial
 from pathlib import Path
 
