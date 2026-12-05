@@ -1,6 +1,8 @@
 # Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres
 
-Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*. The notebooks are published at https://tfp-photonics.github.io/exceptional-mie-scattering/.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24855983.svg)](https://doi.org/10.5281/zenodo.24855983)
+
+Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*, archived on Zenodo at [doi:10.5281/zenodo.24855983](https://doi.org/10.5281/zenodo.24855983). The notebooks are published at https://tfp-photonics.github.io/exceptional-mie-scattering/.
 
 ## Contents
 

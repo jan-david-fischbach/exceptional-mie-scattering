@@ -9,4 +9,4 @@ Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*
 - [Riemann Surface](notebooks/03_riemann_surface.ipynb): Blender rendering used in the first figure
 - [Mie Module](mie.md): the Mie coefficients, pole search and EP locations shared by the notebooks
 
-The source code is available on [GitHub](https://github.com/tfp-photonics/exceptional-mie-scattering).
+The source code is available on [GitHub](https://github.com/tfp-photonics/exceptional-mie-scattering) and archived on Zenodo at [doi:10.5281/zenodo.24855983](https://doi.org/10.5281/zenodo.24855983).

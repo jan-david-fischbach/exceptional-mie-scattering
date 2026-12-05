@@ -4,6 +4,7 @@ project:
   title: "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
   description: "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
   keywords: [Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering]
+  doi: 10.5281/zenodo.24855983
   github: https://github.com/tfp-photonics/exceptional-mie-scattering
   authors: 
   - name: Jan David Fischbach
