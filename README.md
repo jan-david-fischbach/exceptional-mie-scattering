@@ -1,6 +1,6 @@
-# Exceptional Mie Scattering by Dielectric Spheres
+# Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres
 
-Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*. The notebooks are published at https://jan-david-fischbach.github.io/exceptional-mie-scattering/.
+Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*. The notebooks are published at https://tfp-photonics.github.io/exceptional-mie-scattering/.
 
 ## Contents
 

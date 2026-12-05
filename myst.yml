@@ -1,10 +1,10 @@
 # See docs at: https://mystmd.org/guide/frontmatter
 version: 1
 project:
-  title: Exceptional Mie Scattering by Dielectric Spheres
-  description: Notebooks for the article Exceptional Mie Scattering by Dielectric Spheres
+  title: "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
+  description: "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
   keywords: [Exceptional Points, Dielectric Spheres, Maxwell's Equations, Photonics, Mie Scattering]
-  github: https://github.com/jan-david-fischbach/exceptional-mie-scattering
+  github: https://github.com/tfp-photonics/exceptional-mie-scattering
   authors: 
   - name: Jan David Fischbach
     affiliations:

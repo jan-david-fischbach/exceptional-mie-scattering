@@ -1,5 +1,5 @@
 ---
-title: Exceptional Mie Scattering by Dielectric Spheres
+title: "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
 ---
 
 Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*. The notebooks locate the third-order exceptional points (EP3s) of a homogeneous non-magnetic sphere and reproduce the figures of the article.
@@ -9,4 +9,4 @@ Code accompanying the article *Exceptional Mie Scattering by Dielectric Spheres*
 - [Riemann Surface](notebooks/03_riemann_surface.ipynb): Blender rendering used in the first figure
 - [Mie Module](mie.md): the Mie coefficients, pole search and EP locations shared by the notebooks
 
-The source code is available on [GitHub](https://github.com/jan-david-fischbach/exceptional-mie-scattering).
+The source code is available on [GitHub](https://github.com/tfp-photonics/exceptional-mie-scattering).

@@ -1,7 +1,7 @@
 [project]
 name = "miep"
 version = "0.1.0"
-description = "Code and manuscript for \"Exceptional Mie Scattering by Dielectric Spheres\""
+description = "Source Code and Simulation Results: Exceptional Mie Scattering by Dielectric Spheres"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
